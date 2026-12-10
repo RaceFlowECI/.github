@@ -1,0 +1,31 @@
+name: Origen de PRs a main
+
+# Regla de ramas de RaceFlow: feature/*, fix/*, docs/*... van a develop, y a
+# main solo entra develop. Este check falla en cualquier otro PR hacia main.
+# Para que bloquee el merge debe ser obligatorio en la protección de main.
+
+on:
+  pull_request:
+    branches: [main]
+    # edited: también cuando se cambia la base de un PR existente a main.
+    types: [opened, reopened, synchronize, edited]
+
+permissions: {}
+
+jobs:
+  check-source:
+    name: Solo develop puede entrar a main
+    runs-on: ubuntu-latest
+    steps:
+      - name: Comprobar rama de origen
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          THIS_REPO: ${{ github.repository }}
+        run: |
+          if [ "$HEAD_REF" = "develop" ] && [ "$HEAD_REPO" = "$THIS_REPO" ]; then
+            echo "Origen correcto: develop → main."
+            exit 0
+          fi
+          echo "::error::A main solo se aceptan PRs desde develop de este repositorio (origen: $HEAD_REPO:$HEAD_REF). Cambia la base del PR a develop."
+          exit 1
