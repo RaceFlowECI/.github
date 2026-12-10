@@ -167,13 +167,17 @@ que quedó congelada mientras `main` seguía avanzando.
 
 | Repo | PRs mergeadas directo a `main` (saltándose `develop`) |
 |---|---|
-| `raceflow-frontend` | #3, #5, #7, #8, #9, #10, #11, #12, #13 |
+| `raceflow-frontend` | #7, #8, #9, #11, #12, #13 (y los cambios extra de #10, ver nota) |
 | `raceflow-auth-service` | #15, #16, #17, #18 |
 | `raceflow-realtime-service` | #17, #18, #19, #20, #21, #22 |
 | `raceflow-room-service` | #14, #15 |
 | `raceflow-session-service` | #12, #13 |
 | `raceflow-metrics-service` | #12, #13 |
 | `raceflow-api-gateway` | #15, #16 |
+
+En `raceflow-frontend`, #3 y #5 fueron promociones `develop` → `main` y no se saltaron la
+integración. #10 promovió `develop` a `main` (patrón correcto), pero además incluyó limpieza
+que no había pasado por `develop`: solo esos cambios adicionales cuentan como desviación.
 
 **Corrección aplicada (2026-07-19):**
 
@@ -192,7 +196,11 @@ que quedó congelada mientras `main` seguía avanzando.
    sin PR asociada. Se documenta aquí explícitamente para no perder la trazabilidad solo
    porque falta el "recibo" de PR que sí tienen los otros 6 repos.
 2. En ningún repo esta sincronización descartó trabajo: no existía ningún commit en `develop`
-   que no estuviera ya en `main`, así que fue un fast-forward puro en los 7 casos.
+   que no estuviera ya en `main`, así que tras la sincronización `develop` quedó con el mismo
+   contenido que `main`. En la forma del historial hay una diferencia: en `raceflow-frontend`
+   fue un fast-forward real, mientras que las 6 PRs de los servicios se mergearon con un commit
+   de merge propio (p. ej. `efed4a0` en `raceflow-auth-service` #22), así que en esos repos
+   `develop` tiene el mismo contenido que `main` pero no el mismo historial.
 3. Las PRs que en ese momento estaban abiertas contra `main` se re-apuntaron a `develop` en
    los 7 repos:
    - `raceflow-frontend`: #14, #15, #16, #17
@@ -208,9 +216,10 @@ que quedó congelada mientras `main` seguía avanzando.
    de cada entrega o de la sustentación.
 
 **Por qué no se reescribió el historial de las PRs ya mergeadas directo a `main`**: hacerlo
-exige reescribir el SHA de cada commit de `main` desde el inicio del proyecto, en 7
-repositorios, y un `push --force` sobre ramas compartidas — rompe los enlaces de las PRs ya
-cerradas en GitHub, desincroniza cualquier clon local del equipo, y el riesgo de un
+exige reescribir los commits afectados y todos sus descendientes en `main`, en 7
+repositorios, y un `push --force` sobre ramas compartidas. Los enlaces de las PRs cerradas no
+se rompen (GitHub las identifica por repositorio y número, no por SHA), pero los commits que
+muestran dejan de ser los de la rama; además desincroniza cualquier clon local del equipo, y el riesgo de un
 force-push mal ejecutado sobre `main` días antes de la sustentación no se justifica solo por
 "limpiar" SHAs que ya cumplieron su función. Tampoco es posible crear hoy PRs que aparenten
 haberse mergeado en el pasado — GitHub registra la fecha real de creación, no una fecha
