@@ -182,8 +182,9 @@ que no había pasado por `develop`: solo esos cambios adicionales cuentan como d
 **Corrección aplicada (2026-07-19):**
 
 1. En cada repo, `develop` se puso al día con `main`. En 6 de los 7 repos esto se hizo con una
-   **PR real y visible** (`sync: fast-forward develop to main`, rama `sync/develop-with-main`
-   → `develop`, mergeada hoy con su fecha real, sin fingir cronología pasada):
+   **PR real y visible** (titulada `sync: fast-forward develop to main`, aunque se mergeó con
+   commit de merge, ver punto 2; rama `sync/develop-with-main` → `develop`, mergeada con su
+   fecha real, sin fingir cronología pasada):
    - `raceflow-auth-service` [#22](https://github.com/RaceFlowECI/raceflow-auth-service/pull/22)
    - `raceflow-realtime-service` [#25](https://github.com/RaceFlowECI/raceflow-realtime-service/pull/25)
    - `raceflow-room-service` [#17](https://github.com/RaceFlowECI/raceflow-room-service/pull/17)
@@ -214,6 +215,15 @@ que no había pasado por `develop`: solo esos cambios adicionales cuentan como d
    `develop`, y periódicamente una PR de promoción `develop` → `main` (patrón que varios repos
    ya habían usado antes, p. ej. `promote/develop-to-main` en `raceflow-frontend` PR #10) antes
    de cada entrega o de la sustentación.
+
+**Actualización (2026-12-10):**
+
+- La regla se aplica ahora a los 9 repositorios de la organización (se suman
+  `raceflow-observability` y `.github`), todos con rama `develop`.
+- Cada repo tiene el workflow `main-source-guard.yml`, que hace fallar cualquier PR hacia
+  `main` cuya rama de origen no sea `develop` del mismo repositorio.
+- Mientras el despliegue en Azure esté apagado no se promueve nada a `main`: todo el trabajo
+  se integra y valida en `develop`.
 
 **Por qué no se reescribió el historial de las PRs ya mergeadas directo a `main`**: hacerlo
 exige reescribir los commits afectados y todos sus descendientes en `main`, en 7
