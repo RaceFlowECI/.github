@@ -155,3 +155,83 @@ observabilidad (trazas, métricas, logs) tiene que correlacionar eventos across 
 vez de leer un solo stack trace. Ninguna de estas decisiones es gratis — son trade-offs
 conscientes, tomados porque el dominio (entrenamiento en tiempo real, con salas efímeras y
 alta frecuencia de escritura) los justifica más que la simplicidad operativa de un monolito.
+
+## 6. Estrategia de ramas — desviación detectada y corregida
+
+Todos los repos del proyecto definieron desde el inicio una rama `develop` como integración
+intermedia entre las ramas `feature/*` y `main`. En la práctica, en **los 7 repos** el equipo
+fue mergeando features directo contra `main` en distintos momentos, saltándose `develop` —
+que quedó congelada mientras `main` seguía avanzando.
+
+**Alcance de la desviación** (verificado contra el historial real de cada repo, no supuesto):
+
+| Repo | PRs mergeadas directo a `main` (saltándose `develop`) |
+|---|---|
+| `raceflow-frontend` | #7, #8, #9, #11, #12, #13 (y los cambios extra de #10, ver nota) |
+| `raceflow-auth-service` | #15, #16, #17, #18 |
+| `raceflow-realtime-service` | #17, #18, #19, #20, #21, #22 |
+| `raceflow-room-service` | #14, #15 |
+| `raceflow-session-service` | #12, #13 |
+| `raceflow-metrics-service` | #12, #13 |
+| `raceflow-api-gateway` | #15, #16 |
+
+En `raceflow-frontend`, #3 y #5 fueron promociones `develop` → `main` y no se saltaron la
+integración. #10 promovió `develop` a `main` (patrón correcto), pero además incluyó limpieza
+que no había pasado por `develop`: solo esos cambios adicionales cuentan como desviación.
+
+**Corrección aplicada (2026-07-19):**
+
+1. En cada repo, `develop` se puso al día con `main`. En 6 de los 7 repos esto se hizo con una
+   **PR real y visible** (titulada `sync: fast-forward develop to main`, aunque se mergeó con
+   commit de merge, ver punto 2; rama `sync/develop-with-main` → `develop`, mergeada con su
+   fecha real, sin fingir cronología pasada):
+   - `raceflow-auth-service` [#22](https://github.com/RaceFlowECI/raceflow-auth-service/pull/22)
+   - `raceflow-realtime-service` [#25](https://github.com/RaceFlowECI/raceflow-realtime-service/pull/25)
+   - `raceflow-room-service` [#17](https://github.com/RaceFlowECI/raceflow-room-service/pull/17)
+   - `raceflow-session-service` [#15](https://github.com/RaceFlowECI/raceflow-session-service/pull/15)
+   - `raceflow-metrics-service` [#16](https://github.com/RaceFlowECI/raceflow-metrics-service/pull/16)
+   - `raceflow-api-gateway` [#18](https://github.com/RaceFlowECI/raceflow-api-gateway/pull/18)
+
+   En `raceflow-frontend` la sincronización se hizo primero con un `git push` directo a
+   `develop` (commit `f5f3d8b..4811a8f`, 2026-07-19) — un error de forma, no de fondo: quedó
+   sin PR asociada. Se documenta aquí explícitamente para no perder la trazabilidad solo
+   porque falta el "recibo" de PR que sí tienen los otros 6 repos.
+2. En ningún repo esta sincronización descartó trabajo: no existía ningún commit en `develop`
+   que no estuviera ya en `main`, así que tras la sincronización `develop` quedó con el mismo
+   contenido que `main`. En la forma del historial hay una diferencia: en `raceflow-frontend`
+   fue un fast-forward real, mientras que las 6 PRs de los servicios se mergearon con un commit
+   de merge propio (p. ej. `efed4a0` en `raceflow-auth-service` #22), así que en esos repos
+   `develop` tiene el mismo contenido que `main` pero no el mismo historial.
+3. Las PRs que en ese momento estaban abiertas contra `main` se re-apuntaron a `develop` en
+   los 7 repos:
+   - `raceflow-frontend`: #14, #15, #16, #17
+   - `raceflow-auth-service`: #19, #20, #21
+   - `raceflow-realtime-service`: #23, #24
+   - `raceflow-room-service`: #16
+   - `raceflow-session-service`: #14
+   - `raceflow-metrics-service`: #14, #15
+   - `raceflow-api-gateway`: #17
+4. De aquí en adelante el flujo correcto queda vigente en los 7 repos: `feature/*` → PR →
+   `develop`, y periódicamente una PR de promoción `develop` → `main` (patrón que varios repos
+   ya habían usado antes, p. ej. `promote/develop-to-main` en `raceflow-frontend` PR #10) antes
+   de cada entrega o de la sustentación.
+
+**Actualización (2026-12-10):**
+
+- La regla se aplica ahora a los 9 repositorios de la organización (se suman
+  `raceflow-observability` y `.github`), todos con rama `develop`.
+- Cada repo tiene el workflow `main-source-guard.yml`, que hace fallar cualquier PR hacia
+  `main` cuya rama de origen no sea `develop` del mismo repositorio.
+- Mientras el despliegue en Azure esté apagado no se promueve nada a `main`: todo el trabajo
+  se integra y valida en `develop`.
+
+**Por qué no se reescribió el historial de las PRs ya mergeadas directo a `main`**: hacerlo
+exige reescribir los commits afectados y todos sus descendientes en `main`, en 7
+repositorios, y un `push --force` sobre ramas compartidas. Los enlaces de las PRs cerradas no
+se rompen (GitHub las identifica por repositorio y número, no por SHA), pero los commits que
+muestran dejan de ser los de la rama; además desincroniza cualquier clon local del equipo, y el riesgo de un
+force-push mal ejecutado sobre `main` días antes de la sustentación no se justifica solo por
+"limpiar" SHAs que ya cumplieron su función. Tampoco es posible crear hoy PRs que aparenten
+haberse mergeado en el pasado — GitHub registra la fecha real de creación, no una fecha
+retroactiva, así que simularlo sería menos honesto que documentar la desviación con evidencia
+concreta, que es la decisión que se tomó aquí.
