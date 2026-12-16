@@ -30,7 +30,7 @@ flowchart LR
     GW -->|/api/auth| AU[raceflow-auth-service]
     GW -->|/api/rooms| RT
     RT -->|gRPC| AU
-    RT --> RD[(Redis)]
+    RT --> RD[(Redis: caché del ranking)]
     RT -->|eventos de sala| MQ{{RabbitMQ}}
     MQ --> ME[raceflow-metrics-service]
     AU --> PGA[(PostgreSQL)]
@@ -46,13 +46,14 @@ Microservicios independientes, cada uno con su repositorio, su pipeline y, donde
 |---|---|---|
 | El WebSocket va directo a `raceflow-realtime-service`, sin pasar por el gateway | Proxiarlo añade una capa reactiva (buffering, timeouts, reconexión) que no aporta valor al alcance del proyecto | Enrutar también el WebSocket por Spring Cloud Gateway |
 | `raceflow-realtime-service` consulta el perfil del usuario por gRPC a `raceflow-auth-service` | El servicio de tiempo real no confía en el nombre que manda el cliente: lo valida contra la fuente de verdad | Aceptar los datos del cliente, o RMI, que ata la comunicación interna a Java |
-| Estado de salas y ranking en Redis | Varias réplicas del servicio de tiempo real comparten el mismo estado y escalan en horizontal | Guardar el estado en la memoria de cada instancia |
+| El ranking se guarda en Redis como caché de mejor esfuerzo | Si Redis falla, se registra y el tiempo real sigue funcionando | Hacer de Redis la fuente de verdad de las salas |
 | Escalado manual en App Service B3 | El autoescalado exige el plan Standard, que cuesta cerca del doble del crédito de estudiante | Plan Standard con reglas de autoescalado |
 
 ## Limitaciones conocidas
 
 - El despliegue en Azure ya no está activo: el 2026-12-15 el frontend respondió 404.
-- El escalado es manual: los servicios son *stateless* y el balanceo es automático, pero no hay reglas de autoescalado.
+- El escalado es manual: no hay reglas de autoescalado.
+- Las salas viven en la memoria de cada instancia de `raceflow-realtime-service` (Redis solo guarda una copia del ranking): con varias réplicas, cada una vería solo sus propias salas.
 - `raceflow-room-service` y `raceflow-session-service` son esqueletos: solo arrancan y exponen métricas. La gestión de salas está en `raceflow-realtime-service`; el historial de sesiones no tiene código todavía.
 - Las instrucciones de demo local que había en este perfil usaban ramas *feature* ya integradas a `main`; cada repositorio explica hoy cómo ejecutarlo.
 
