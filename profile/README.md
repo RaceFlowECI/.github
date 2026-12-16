@@ -1,7 +1,3 @@
-<p align="center">
-  <img src="https://raw.githubusercontent.com/RaceFlowECI/.github/main/docs/architecture/img/logo-raceflow.png" alt="Logo de RaceFlow" width="220" />
-</p>
-
 # RaceFlow
 
 > ⚠️ Estado: ***FINALIZADO*** Versión académica
