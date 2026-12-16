@@ -64,7 +64,7 @@ Microservicios independientes, cada uno con su repositorio, su pipeline y, donde
 ## Autor
 
 RODRIGO HUMBERTO GUALTERO MARTÍNEZ  
-* [JUAN SEBASTIÁN GUAYAZÁN CLAVIJO](https://github.com/JuanGuayazanC) → [juan.guayazan-c@mail.escuelaing.edu.co](mailto:juan.guayazan-c@mail.escuelaing.edu.co)
+* [JUAN SEBASTIÁN GUAYAZÁN CLAVIJO](https://github.com/JuanGuayazanC)
 
 Arquitecturas de Software (ARSW - 101)  
 Decanatura Ingeniería de Sistemas (ISIS)  
